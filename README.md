@@ -14,6 +14,20 @@
 - 🔧 **DEBUG Mode**：開發模式，可使用示例資料快速測試
 - ⚡ **並行處理**：支援多個 Chrome 實例並行分析，提升效率
 
+## 🎬 DEMO 影片
+
+[![DEMO 影片](https://img.youtube.com/vi/WjH7yKz541k/maxresdefault.jpg)](https://youtu.be/WjH7yKz541k)
+
+**點擊上方圖片觀看完整功能演示影片**
+
+影片展示了以下功能：
+- Web UI 界面操作
+- 貼文抓取流程
+- 朋友數量分析
+- 視覺化圖表展示
+- 風格切換功能
+- DEBUG mode 使用
+
 ## 📸 功能截圖
 
 ### 主界面
