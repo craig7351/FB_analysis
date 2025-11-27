@@ -17,6 +17,8 @@ import time
 import re
 import sys
 import os
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from threading import Lock
 
 # 設定即時輸出（無緩衝）
 sys.stdout.reconfigure(encoding='utf-8') if hasattr(sys.stdout, 'reconfigure') else None
@@ -228,13 +230,79 @@ def get_friend_count(driver, profile_url, use_cookies=True, debug_print=None):
         debug_print(f"❌ 獲取朋友數量時發生錯誤: {e}")
         return None
 
-def analyze_commenters_friends(commenters, use_cookies=True, log_callback=None):
-    """分析留言者的朋友數量
+def create_chrome_driver(use_cookies=True, cookies_data=None):
+    """創建並配置 Chrome WebDriver 實例"""
+    chrome_options = Options()
+    chrome_options.add_argument('--disable-blink-features=AutomationControlled')
+    chrome_options.add_argument('--disable-dev-shm-usage')
+    chrome_options.add_argument('--no-sandbox')
+    chrome_options.add_argument('--disable-gpu')
+    chrome_options.add_argument('--window-size=1920,1080')
+    chrome_options.add_experimental_option("excludeSwitches", ["enable-automation"])
+    chrome_options.add_experimental_option('useAutomationExtension', False)
+    chrome_options.add_argument('user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36')
+    
+    service = Service(ChromeDriverManager().install())
+    driver = webdriver.Chrome(service=service, options=chrome_options)
+    
+    # 執行腳本隱藏 webdriver 特徵
+    driver.execute_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
+    
+    # 載入並添加 Cookies
+    if use_cookies and cookies_data:
+        add_cookies_to_driver(driver, cookies_data)
+    
+    return driver
+
+def process_single_commenter(commenter, driver, use_cookies, debug_print, total, progress_counter, lock):
+    """處理單個留言者的朋友數量（用於並行處理）"""
+    author_url = commenter.get('author_url')
+    author_name = commenter.get('author_name', '未知')
+    
+    if not author_url:
+        with lock:
+            progress_counter[0] += 1
+            current_idx = progress_counter[0]
+            debug_print(f"[{current_idx}/{total}] ⚠️  {author_name}: 沒有 URL，跳過")
+        return None, None
+    
+    # 從 URL 提取用戶 ID
+    user_id = author_url.split('facebook.com/')[-1].split('?')[0].split('/')[0]
+    
+    with lock:
+        progress_counter[0] += 1
+        current_idx = progress_counter[0]
+        debug_print(f"[{current_idx}/{total}] 分析 {author_name} ({user_id})...")
+    
+    try:
+        # 創建一個帶鎖的日誌函數，避免並行輸出混亂
+        def safe_debug_print(msg):
+            with lock:
+                debug_print(msg)
+        
+        friend_count = get_friend_count(driver, author_url, use_cookies, safe_debug_print)
+        
+        if friend_count is not None:
+            with lock:
+                debug_print(f"✅ [{current_idx}/{total}] {author_name}: {friend_count} 位朋友")
+            return user_id, friend_count
+        else:
+            with lock:
+                debug_print(f"⚠️  [{current_idx}/{total}] {author_name}: 無法獲取朋友數量")
+            return user_id, None
+    except Exception as e:
+        with lock:
+            debug_print(f"❌ [{current_idx}/{total}] {author_name}: 發生錯誤 - {str(e)}")
+        return user_id, None
+
+def analyze_commenters_friends(commenters, use_cookies=True, log_callback=None, max_workers=10):
+    """分析留言者的朋友數量（並行處理版本）
     
     Args:
         commenters: 留言者列表，每個項目包含 author_url 和 author_name
         use_cookies: 是否使用 Cookies
         log_callback: 日誌回調函數
+        max_workers: 並行處理的最大線程數（Chrome 實例數），預設為 10
     
     Returns:
         dict: {user_id: friend_count} 格式的字典
@@ -247,66 +315,104 @@ def analyze_commenters_friends(commenters, use_cookies=True, log_callback=None):
         debug_print = print_debug
     
     results = {}
+    lock = Lock()
     
-    # 設定 Chrome 選項
-    chrome_options = Options()
-    chrome_options.add_argument('--disable-blink-features=AutomationControlled')
-    chrome_options.add_argument('--disable-dev-shm-usage')
-    chrome_options.add_argument('--no-sandbox')
-    chrome_options.add_argument('--disable-gpu')
-    chrome_options.add_argument('--window-size=1920,1080')
-    chrome_options.add_experimental_option("excludeSwitches", ["enable-automation"])
-    chrome_options.add_experimental_option('useAutomationExtension', False)
-    chrome_options.add_argument('user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36')
-    
-    driver = None
     try:
         debug_print("=" * 60)
-        debug_print("開始分析留言者的朋友數量")
+        debug_print("開始分析留言者的朋友數量（並行處理模式）")
+        debug_print(f"將使用 {max_workers} 個 Chrome 實例並行處理")
         debug_print("=" * 60)
         
-        # 初始化 WebDriver
-        service = Service(ChromeDriverManager().install())
-        driver = webdriver.Chrome(service=service, options=chrome_options)
-        
-        # 執行腳本隱藏 webdriver 特徵
-        driver.execute_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
-        
-        # 載入並添加 Cookies
+        # 載入 Cookies（所有實例共用）
+        cookies_data = None
         if use_cookies:
             cookies_data = load_cookies_from_file()
-            if cookies_data:
-                add_cookies_to_driver(driver, cookies_data)
         
-        # 處理每個留言者
         total = len(commenters)
-        for idx, commenter in enumerate(commenters, 1):
-            author_url = commenter.get('author_url')
-            author_name = commenter.get('author_name', '未知')
+        if total == 0:
+            debug_print("⚠️  沒有留言者需要分析")
+            return results
+        
+        # 使用 ThreadPoolExecutor 進行並行處理
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+            # 為每個線程創建一個 Chrome 實例
+            drivers = []
+            futures = []
             
-            if not author_url:
-                debug_print(f"[{idx}/{total}] ⚠️  {author_name}: 沒有 URL，跳過")
-                continue
-            
-            # 從 URL 提取用戶 ID（使用 URL 作為 ID）
-            user_id = author_url.split('facebook.com/')[-1].split('?')[0].split('/')[0]
-            
-            debug_print(f"\n[{idx}/{total}] 分析 {author_name} ({user_id})...")
-            
-            friend_count = get_friend_count(driver, author_url, use_cookies, debug_print)
-            
-            if friend_count is not None:
-                results[user_id] = friend_count
-                debug_print(f"✅ {author_name}: {friend_count} 位朋友")
-            else:
-                results[user_id] = None
-                debug_print(f"⚠️  {author_name}: 無法獲取朋友數量")
-            
-            # 避免請求過快
-            time.sleep(2)
+            try:
+                # 創建所有 Chrome 實例
+                debug_print(f"正在初始化 {max_workers} 個 Chrome 實例...")
+                for i in range(max_workers):
+                    try:
+                        driver = create_chrome_driver(use_cookies=use_cookies, cookies_data=cookies_data)
+                        drivers.append(driver)
+                        debug_print(f"✅ Chrome 實例 {i+1}/{max_workers} 已就緒")
+                    except Exception as e:
+                        debug_print(f"⚠️  創建 Chrome 實例 {i+1} 失敗: {str(e)}")
+                
+                if not drivers:
+                    debug_print("❌ 無法創建任何 Chrome 實例")
+                    return results
+                
+                debug_print(f"✅ 成功創建 {len(drivers)} 個 Chrome 實例，開始並行處理...")
+                
+                # 過濾掉沒有 URL 的留言者
+                valid_commenters = [c for c in commenters if c.get('author_url')]
+                total = len(valid_commenters)
+                
+                # 使用共享計數器追蹤進度
+                progress_counter = [0]
+                
+                # 提交任務到線程池
+                driver_idx = 0
+                for commenter in valid_commenters:
+                    # 輪流分配給不同的 Chrome 實例
+                    driver = drivers[driver_idx % len(drivers)]
+                    driver_idx += 1
+                    
+                    future = executor.submit(
+                        process_single_commenter,
+                        commenter,
+                        driver,
+                        use_cookies,
+                        debug_print,
+                        total,
+                        progress_counter,
+                        lock
+                    )
+                    futures.append(future)
+                    
+                    # 避免同時啟動太多請求
+                    time.sleep(0.3)
+                
+                # 收集結果
+                completed = 0
+                for future in as_completed(futures):
+                    completed += 1
+                    try:
+                        user_id, friend_count = future.result()
+                        if user_id:
+                            results[user_id] = friend_count
+                    except Exception as e:
+                        with lock:
+                            debug_print(f"❌ 處理任務時發生錯誤: {str(e)}")
+                    
+                    with lock:
+                        debug_print(f"進度: {completed}/{len(futures)} 已完成")
+                
+            finally:
+                # 關閉所有 Chrome 實例
+                debug_print(f"\n正在關閉 {len(drivers)} 個 Chrome 實例...")
+                for i, driver in enumerate(drivers):
+                    try:
+                        driver.quit()
+                        debug_print(f"✅ Chrome 實例 {i+1} 已關閉")
+                    except Exception as e:
+                        debug_print(f"⚠️  關閉 Chrome 實例 {i+1} 時發生錯誤: {str(e)}")
         
         debug_print("\n" + "=" * 60)
         debug_print("分析完成！")
+        debug_print(f"成功獲取 {sum(1 for v in results.values() if v is not None)}/{len(results)} 位用戶的朋友數量")
         debug_print("=" * 60)
         
         return results
@@ -316,11 +422,6 @@ def analyze_commenters_friends(commenters, use_cookies=True, log_callback=None):
         import traceback
         debug_print(traceback.format_exc())
         return results
-        
-    finally:
-        if driver:
-            driver.quit()
-            debug_print("瀏覽器已關閉")
 
 if __name__ == "__main__":
     # 測試
