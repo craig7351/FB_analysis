@@ -1181,9 +1181,9 @@ def scrape_facebook_post(url, use_cookies=True, click_more_count=0):
         
     finally:
         if driver:
-            print_debug("\n等待 10 秒後關閉瀏覽器...")
+            print_debug("\n等待 3 秒後關閉瀏覽器...")
             print_debug("（您可以在此期間查看瀏覽器視窗）")
-            time.sleep(10)  # 等待 10 秒讓用戶查看結果
+            time.sleep(3)  # 等待 3 秒讓用戶查看結果
             driver.quit()
             print_debug("瀏覽器已關閉")
 

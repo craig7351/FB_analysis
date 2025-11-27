@@ -175,8 +175,13 @@ def get_result():
     else:
         return jsonify({'error': '尚無結果'}), 404
 
-def run_analysis(use_cookies=True):
-    """在後台線程中執行分析任務"""
+def run_analysis(use_cookies=True, max_workers=3):
+    """在後台線程中執行分析任務
+    
+    Args:
+        use_cookies: 是否使用 Cookies
+        max_workers: 並行處理的最大 Chrome 實例數，預設為 3
+    """
     global analysis_result, analysis_status
     
     analysis_status = "running"
@@ -211,10 +216,11 @@ def run_analysis(use_cookies=True):
                 seen_urls.add(author_url)
         
         log_callback(f"找到 {len(commenters)} 位不同的留言者")
+        log_callback(f"將使用 {max_workers} 個 Chrome 實例進行並行分析")
         log_callback("開始分析朋友數量...")
         
         # 執行分析
-        results = analyze_commenters_friends(commenters, use_cookies=use_cookies, log_callback=log_callback)
+        results = analyze_commenters_friends(commenters, use_cookies=use_cookies, log_callback=log_callback, max_workers=max_workers)
         
         # 儲存結果為 JSON
         output_file = 'friend_analysis.json'
@@ -244,6 +250,14 @@ def start_analysis():
     data = request.get_json() or {}
     use_cookies = data.get('use_cookies', True)
     debug_mode = data.get('debug', 0)
+    max_workers = data.get('max_workers', 3)
+    
+    # 驗證 max_workers 範圍
+    try:
+        max_workers = int(max_workers)
+        max_workers = max(1, min(15, max_workers))  # 限制在 1-15 之間
+    except (ValueError, TypeError):
+        max_workers = 3
     
     # DEBUG mode: 直接使用示例資料，不執行實際分析
     if debug_mode == 1:
@@ -282,7 +296,7 @@ def start_analysis():
     analysis_result = None
     
     # 在後台線程中執行分析
-    analysis_thread = threading.Thread(target=run_analysis, args=(use_cookies,))
+    analysis_thread = threading.Thread(target=run_analysis, args=(use_cookies, max_workers))
     analysis_thread.daemon = True
     analysis_thread.start()
     

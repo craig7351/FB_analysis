@@ -401,10 +401,17 @@
             margin-top: 20px;
         }
 
-        .debug-toggle {
+        .header-controls {
             position: absolute;
             top: 20px;
             right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .debug-toggle {
             display: flex;
             align-items: center;
             gap: 10px;
@@ -438,14 +445,61 @@
             font-weight: bold;
             margin-left: 5px;
         }
+
+        .chrome-workers-select {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .chrome-workers-select label {
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .chrome-workers-select select {
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            cursor: pointer;
+            min-width: 60px;
+        }
+
+        .chrome-workers-select select:focus {
+            outline: none;
+            background: white;
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <div class="debug-toggle">
-                <input type="checkbox" id="debugMode" onchange="toggleDebugMode()">
-                <label for="debugMode">DEBUG mode<span class="debug-badge" id="debugBadge" style="display: none;">ON</span></label>
+            <div class="header-controls">
+                <div class="debug-toggle">
+                    <input type="checkbox" id="debugMode" onchange="toggleDebugMode()">
+                    <label for="debugMode">DEBUG mode<span class="debug-badge" id="debugBadge" style="display: none;">ON</span></label>
+                </div>
+                <div class="chrome-workers-select">
+                    <label for="chromeWorkers">Chrome 實例數:</label>
+                    <select id="chromeWorkers">
+                        <option value="1">1</option>
+                        <option value="3" selected>3</option>
+                        <option value="5">5</option>
+                        <option value="7">7</option>
+                        <option value="10">10</option>
+                        <option value="15">15</option>
+                    </select>
+                </div>
             </div>
             <h1>🔍 Facebook 貼文抓取工具</h1>
             <p>輸入 Facebook 貼文 URL，開始抓取貼文內容和留言</p>
@@ -614,6 +668,9 @@
             document.getElementById('logsSection').style.display = 'block';
             analysisResult = null;
 
+            // 獲取 Chrome 實例數
+            const chromeWorkers = parseInt(document.getElementById('chromeWorkers').value) || 3;
+            
             // 發送開始請求
             fetch('/api/analyze', {
                 method: 'POST',
@@ -622,7 +679,8 @@
                 },
                 body: JSON.stringify({
                     use_cookies: document.getElementById('use_cookies').checked,
-                    debug: debugMode ? 1 : 0
+                    debug: debugMode ? 1 : 0,
+                    max_workers: chromeWorkers
                 })
             })
             .then(response => response.json())
