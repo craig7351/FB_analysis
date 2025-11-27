@@ -16,9 +16,15 @@
 
 ## 🎬 DEMO 影片
 
-[![DEMO 影片](https://img.youtube.com/vi/WjH7yKz541k/maxresdefault.jpg)](https://youtu.be/WjH7yKz541k)
+### DEMO 影片 1 (DEBUG mode - 假資料)
+[![DEMO 影片 1](https://img.youtube.com/vi/WjH7yKz541k/maxresdefault.jpg)](https://youtu.be/WjH7yKz541k)
 
 **點擊上方圖片觀看完整功能演示影片**
+
+### DEMO 影片 2 (Real data)
+[![DEMO 影片 2](https://img.youtube.com/vi/WSAtKCcknIc/maxresdefault.jpg)](https://youtu.be/WSAtKCcknIc)
+
+**點擊上方圖片觀看第二個功能演示影片**
 
 影片展示了以下功能：
 - Web UI 界面操作
@@ -27,6 +33,7 @@
 - 視覺化圖表展示
 - 風格切換功能
 - DEBUG mode 使用
+- 並行處理功能
 
 ## 📸 功能截圖
 
