@@ -11,6 +11,26 @@
 - 🌐 **Web UI**：現代化的網頁界面，無需使用 Terminal
 - 📥 **數據匯出**：支援匯出留言 JSON 和朋友數量分析結果
 - 🔐 **Cookies 支援**：支援使用 Cookies 進行身份驗證
+- 🔧 **DEBUG Mode**：開發模式，可使用示例資料快速測試
+- ⚡ **並行處理**：支援多個 Chrome 實例並行分析，提升效率
+
+## 📸 功能截圖
+
+### 主界面
+![主界面](img/main_interface.png)
+*Web UI 主界面，包含 DEBUG mode 開關和 Chrome 實例數控制*
+
+### 抓取結果
+![抓取結果](img/scraping_results.png)
+*顯示抓取的貼文內容和留言列表*
+
+### 朋友數量分析
+![朋友數量分析](img/friends_analysis.png)
+*分析留言者的朋友數量，低於 40 位的用戶會以紅色標記*
+
+### 分佈圖表
+![分佈圖表](img/friends_chart.png)
+*朋友數量分佈直方圖，包含統計資訊*
 
 ## 📋 目錄結構
 
@@ -21,6 +41,11 @@
 ├── analyze_friends.py              # 朋友數量分析功能
 ├── templates/
 │   └── index.html                  # Web UI 前端頁面
+├── img/                            # 功能截圖資料夾
+│   ├── main_interface.png          # 主界面截圖
+│   ├── scraping_results.png        # 抓取結果截圖
+│   ├── friends_analysis.png         # 朋友數量分析截圖
+│   └── friends_chart.png           # 分佈圖表截圖
 ├── start.bat                       # 啟動服務器（Windows）
 ├── stop.bat                        # 停止服務器（Windows）
 ├── check_server.bat                # 檢查服務器狀態（Windows）

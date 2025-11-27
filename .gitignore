@@ -48,6 +48,11 @@ cookies.json
 *.jpg
 *.jpeg
 *.gif
+# 但允許 img 資料夾中的截圖
+!img/*.png
+!img/*.jpg
+!img/*.jpeg
+!img/*.gif
 
 # Debug HTML files
 facebook_post_page.html
