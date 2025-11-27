@@ -41,6 +41,10 @@
 ![主界面](img/main_interface.png)
 *Web UI 主界面，包含 DEBUG mode 開關和 Chrome 實例數控制*
 
+### 風格切換功能
+![風格切換](img/UI_style.png)
+*右上角可切換 5 種不同風格：預設、駭客任務、高科技、賽德龐克、紅色警戒*
+
 ### 抓取結果
 ![抓取結果](img/scraping_results.png)
 *顯示抓取的貼文內容和留言列表*
