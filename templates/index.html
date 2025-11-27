@@ -403,35 +403,38 @@
 
         .header-controls {
             position: absolute;
-            top: 20px;
-            right: 20px;
+            top: 15px;
+            right: 15px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 6px;
             align-items: flex-end;
+            z-index: 1000;
         }
 
         .debug-toggle {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             background: rgba(255, 255, 255, 0.2);
-            padding: 8px 15px;
-            border-radius: 20px;
+            padding: 5px 12px;
+            border-radius: 15px;
             backdrop-filter: blur(10px);
+            position: relative;
+            z-index: 1001;
         }
 
         .debug-toggle label {
             color: white;
-            font-size: 14px;
+            font-size: 12px;
             font-weight: 600;
             cursor: pointer;
             margin: 0;
         }
 
         .debug-toggle input[type="checkbox"] {
-            width: 18px;
-            height: 18px;
+            width: 16px;
+            height: 16px;
             cursor: pointer;
         }
 
@@ -439,26 +442,28 @@
             display: inline-block;
             background: #ff6b6b;
             color: white;
-            padding: 2px 8px;
-            border-radius: 10px;
-            font-size: 11px;
+            padding: 1px 6px;
+            border-radius: 8px;
+            font-size: 10px;
             font-weight: bold;
-            margin-left: 5px;
+            margin-left: 4px;
         }
 
         .chrome-workers-select {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             background: rgba(255, 255, 255, 0.2);
-            padding: 8px 15px;
-            border-radius: 20px;
+            padding: 5px 12px;
+            border-radius: 15px;
             backdrop-filter: blur(10px);
+            position: relative;
+            z-index: 1001;
         }
 
         .chrome-workers-select label {
             color: white;
-            font-size: 14px;
+            font-size: 12px;
             font-weight: 600;
             margin: 0;
         }
@@ -466,18 +471,418 @@
         .chrome-workers-select select {
             background: rgba(255, 255, 255, 0.9);
             border: none;
-            padding: 5px 10px;
-            border-radius: 8px;
-            font-size: 14px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
             font-weight: 600;
             color: #333;
             cursor: pointer;
-            min-width: 60px;
+            min-width: 50px;
+            position: relative;
+            z-index: 1002;
+            pointer-events: auto;
+            -webkit-appearance: menulist;
+            -moz-appearance: menulist;
+            appearance: menulist;
         }
 
         .chrome-workers-select select:focus {
             outline: none;
             background: white;
+            z-index: 1003;
+        }
+
+        .chrome-workers-select select:hover {
+            background: white;
+        }
+
+        .theme-select {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 12px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            position: relative;
+            z-index: 1001;
+        }
+
+        .theme-select label {
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+            margin: 0;
+            pointer-events: none;
+        }
+
+        .theme-select select {
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #333;
+            cursor: pointer;
+            min-width: 100px;
+            position: relative;
+            z-index: 1002;
+            pointer-events: auto;
+            -webkit-appearance: menulist;
+            -moz-appearance: menulist;
+            appearance: menulist;
+        }
+
+        .theme-select select:focus {
+            outline: none;
+            background: white;
+            z-index: 1003;
+        }
+
+        .theme-select select:hover {
+            background: white;
+        }
+
+        /* 風格主題變數 */
+        :root {
+            --theme-primary: #667eea;
+            --theme-secondary: #764ba2;
+            --theme-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --theme-container-bg: white;
+            --theme-text: #333;
+            --theme-text-light: #666;
+            --theme-border: #e0e0e0;
+            --theme-input-bg: #f8f9fa;
+            --theme-button-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --theme-button-hover: rgba(102, 126, 234, 0.4);
+            --theme-log-bg: #1e1e1e;
+            --theme-log-text: #d4d4d4;
+        }
+
+        /* 駭客任務風格 */
+        body.theme-matrix {
+            background: #000000;
+            background-image: 
+                linear-gradient(rgba(0, 255, 0, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 0, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        body.theme-matrix .header {
+            background: linear-gradient(135deg, #000000 0%, #003300 100%);
+            color: #00ff00;
+            text-shadow: 0 0 10px #00ff00, 0 0 20px #00ff00;
+        }
+
+        body.theme-matrix .container {
+            background: #0a0a0a;
+            border: 1px solid #00ff00;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+        }
+
+        body.theme-matrix .input-section {
+            background: #111111;
+            border: 1px solid #00ff00;
+        }
+
+        body.theme-matrix .form-group label {
+            color: #00ff00;
+        }
+
+        body.theme-matrix .form-group input,
+        body.theme-matrix .form-group select {
+            background: #000000;
+            border-color: #00ff00;
+            color: #00ff00;
+        }
+
+        body.theme-matrix .btn {
+            background: #00ff00;
+            color: #000000;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+
+        body.theme-matrix .logs-section {
+            background: #000000;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            text-shadow: 0 0 5px #00ff00;
+        }
+
+        /* 高科技風格 */
+        body.theme-tech {
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #0f1419 100%);
+        }
+
+        body.theme-tech .header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #60a5fa 100%);
+            color: #e0f2fe;
+            text-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+        }
+
+        body.theme-tech .container {
+            background: #1e293b;
+            border: 1px solid #3b82f6;
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.3);
+        }
+
+        body.theme-tech .input-section {
+            background: #0f172a;
+            border: 1px solid #3b82f6;
+        }
+
+        body.theme-tech .form-group label {
+            color: #60a5fa;
+        }
+
+        body.theme-tech .form-group input,
+        body.theme-tech .form-group select {
+            background: #1e293b;
+            border-color: #3b82f6;
+            color: #e0f2fe;
+        }
+
+        body.theme-tech .btn {
+            background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+            color: white;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+        }
+
+        body.theme-tech .logs-section {
+            background: #0f172a;
+            border: 1px solid #3b82f6;
+            color: #60a5fa;
+        }
+
+        /* 賽德龐克風格 */
+        body.theme-cyberpunk {
+            background: linear-gradient(135deg, #1a0033 0%, #330066 50%, #000000 100%);
+        }
+
+        body.theme-cyberpunk .header {
+            background: linear-gradient(135deg, #ff00ff 0%, #00ffff 50%, #ff00ff 100%);
+            color: #000000;
+            text-shadow: 0 0 10px #ff00ff, 0 0 20px #00ffff;
+            animation: cyberpunk-glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes cyberpunk-glow {
+            0% { box-shadow: 0 0 20px rgba(255, 0, 255, 0.5); }
+            100% { box-shadow: 0 0 30px rgba(0, 255, 255, 0.5); }
+        }
+
+        body.theme-cyberpunk .container {
+            background: #0a0a0a;
+            border: 2px solid #ff00ff;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.5), inset 0 0 30px rgba(0, 255, 255, 0.2);
+        }
+
+        body.theme-cyberpunk .input-section {
+            background: #1a0033;
+            border: 1px solid #ff00ff;
+        }
+
+        body.theme-cyberpunk .form-group label {
+            color: #00ffff;
+        }
+
+        body.theme-cyberpunk .form-group input,
+        body.theme-cyberpunk .form-group select {
+            background: #000000;
+            border-color: #ff00ff;
+            color: #00ffff;
+        }
+
+        body.theme-cyberpunk .btn {
+            background: linear-gradient(135deg, #ff00ff 0%, #00ffff 100%);
+            color: #000000;
+            box-shadow: 0 0 20px rgba(255, 0, 255, 0.8);
+        }
+
+        body.theme-cyberpunk .logs-section {
+            background: #000000;
+            border: 1px solid #00ffff;
+            color: #00ffff;
+            text-shadow: 0 0 5px #00ffff;
+        }
+
+        /* 紅色警戒風格 */
+        body.theme-redalert {
+            background: linear-gradient(135deg, #2d0000 0%, #5c0000 50%, #1a0000 100%);
+        }
+
+        body.theme-redalert .header {
+            background: linear-gradient(135deg, #cc0000 0%, #ff3333 50%, #cc0000 100%);
+            color: #ffcc00;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        body.theme-redalert .container {
+            background: #1a0000;
+            border: 2px solid #cc0000;
+            box-shadow: 0 0 20px rgba(204, 0, 0, 0.6);
+        }
+
+        body.theme-redalert .input-section {
+            background: #2d0000;
+            border: 1px solid #cc0000;
+        }
+
+        body.theme-redalert .form-group label {
+            color: #ffcc00;
+        }
+
+        body.theme-redalert .form-group input,
+        body.theme-redalert .form-group select {
+            background: #1a0000;
+            border-color: #cc0000;
+            color: #ffcc00;
+        }
+
+        body.theme-redalert .btn {
+            background: linear-gradient(135deg, #cc0000 0%, #ff3333 100%);
+            color: #ffcc00;
+            box-shadow: 0 0 15px rgba(204, 0, 0, 0.8);
+        }
+
+        body.theme-redalert .logs-section {
+            background: #0a0000;
+            border: 1px solid #cc0000;
+            color: #ffcc00;
+        }
+
+        body.theme-redalert .comment-author {
+            color: #ffcc00;
+        }
+
+        body.theme-redalert .comment-author.low-friends {
+            color: #ff3333;
+        }
+
+        /* 各風格通用樣式調整 */
+        body.theme-matrix .result-card,
+        body.theme-tech .result-card,
+        body.theme-cyberpunk .result-card,
+        body.theme-redalert .result-card {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid;
+        }
+
+        body.theme-matrix .result-card {
+            border-color: #00ff00;
+        }
+
+        body.theme-tech .result-card {
+            border-color: #3b82f6;
+        }
+
+        body.theme-cyberpunk .result-card {
+            border-color: #ff00ff;
+        }
+
+        body.theme-redalert .result-card {
+            border-color: #cc0000;
+        }
+
+        body.theme-matrix .result-card h3,
+        body.theme-tech .result-card h3,
+        body.theme-cyberpunk .result-card h3,
+        body.theme-redalert .result-card h3 {
+            color: inherit;
+        }
+
+        body.theme-matrix .result-card h3 {
+            color: #00ff00;
+        }
+
+        body.theme-tech .result-card h3 {
+            color: #60a5fa;
+        }
+
+        body.theme-cyberpunk .result-card h3 {
+            color: #00ffff;
+        }
+
+        body.theme-redalert .result-card h3 {
+            color: #ffcc00;
+        }
+
+        body.theme-matrix .comment-item,
+        body.theme-tech .comment-item,
+        body.theme-cyberpunk .comment-item,
+        body.theme-redalert .comment-item {
+            background: rgba(0, 0, 0, 0.5);
+            border-left-color: inherit;
+        }
+
+        body.theme-matrix .comment-item {
+            border-left-color: #00ff00;
+        }
+
+        body.theme-tech .comment-item {
+            border-left-color: #3b82f6;
+        }
+
+        body.theme-cyberpunk .comment-item {
+            border-left-color: #ff00ff;
+        }
+
+        body.theme-redalert .comment-item {
+            border-left-color: #cc0000;
+        }
+
+        body.theme-matrix .comment-text,
+        body.theme-tech .comment-text,
+        body.theme-cyberpunk .comment-text,
+        body.theme-redalert .comment-text {
+            color: #e0e0e0;
+        }
+
+        body.theme-matrix .comment-url,
+        body.theme-tech .comment-url,
+        body.theme-cyberpunk .comment-url,
+        body.theme-redalert .comment-url {
+            color: #888;
+        }
+
+        body.theme-matrix .comment-url {
+            color: #00aa00;
+        }
+
+        body.theme-tech .comment-url {
+            color: #60a5fa;
+        }
+
+        body.theme-cyberpunk .comment-url {
+            color: #00ffff;
+        }
+
+        body.theme-redalert .comment-url {
+            color: #ffcc00;
+        }
+
+        body.theme-matrix .status-indicator.status-completed,
+        body.theme-tech .status-indicator.status-completed,
+        body.theme-cyberpunk .status-indicator.status-completed,
+        body.theme-redalert .status-indicator.status-completed {
+            box-shadow: 0 0 10px;
+        }
+
+        body.theme-matrix .status-indicator.status-completed {
+            box-shadow: 0 0 10px #00ff00;
+        }
+
+        body.theme-tech .status-indicator.status-completed {
+            box-shadow: 0 0 10px #3b82f6;
+        }
+
+        body.theme-cyberpunk .status-indicator.status-completed {
+            box-shadow: 0 0 10px #00ffff;
+        }
+
+        body.theme-redalert .status-indicator.status-completed {
+            box-shadow: 0 0 10px #ffcc00;
         }
     </style>
 </head>
@@ -498,6 +903,16 @@
                         <option value="7">7</option>
                         <option value="10">10</option>
                         <option value="15">15</option>
+                    </select>
+                </div>
+                <div class="theme-select">
+                    <label for="themeSelect">風格:</label>
+                    <select id="themeSelect" onchange="changeTheme()">
+                        <option value="default" selected>預設</option>
+                        <option value="matrix">駭客任務</option>
+                        <option value="tech">高科技</option>
+                        <option value="cyberpunk">賽德龐克</option>
+                        <option value="redalert">紅色警戒</option>
                     </select>
                 </div>
             </div>
@@ -592,6 +1007,35 @@
         let isScraping = false;
         let currentResult = null; // 儲存當前抓取結果
         let debugMode = false; // DEBUG mode 狀態
+
+        // 載入保存的主題
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'default';
+            document.getElementById('themeSelect').value = savedTheme;
+            applyTheme(savedTheme);
+        }
+
+        // 切換主題
+        function changeTheme() {
+            const theme = document.getElementById('themeSelect').value;
+            localStorage.setItem('theme', theme);
+            applyTheme(theme);
+        }
+
+        // 應用主題
+        function applyTheme(theme) {
+            // 移除所有主題類別
+            document.body.classList.remove('theme-matrix', 'theme-tech', 'theme-cyberpunk', 'theme-redalert');
+            
+            if (theme !== 'default') {
+                document.body.classList.add('theme-' + theme);
+            }
+        }
+
+        // 頁面載入時應用保存的主題
+        window.addEventListener('DOMContentLoaded', function() {
+            loadTheme();
+        });
 
         // DEBUG mode 切換
         function toggleDebugMode() {
