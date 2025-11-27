@@ -49,12 +49,104 @@ pip install facebook-scraper lxml_html_clean
 
 ### 準備 Cookies
 
-1. 安裝 Chrome 擴充功能：[EditThisCookie](https://chrome.google.com/webstore/detail/editthiscookie/fngmhnnpilhplaeedifhccceomclgfbg)
-2. 登入 Facebook
-3. 點擊擴充功能圖示，選擇「Export」
-4. 儲存為 JSON 格式，檔名為 `cookies.json`，放在專案目錄下
+`cookies.json` 是用於身份驗證的 Facebook Cookies 檔案，可以讓抓取工具以登入狀態訪問 Facebook，提高抓取成功率。
 
-> ⚠️ **注意**：`cookies.json` 包含敏感資訊，請勿上傳到 Git 倉庫！
+#### 方法一：使用 EditThisCookie 擴充功能（推薦）
+
+1. **安裝 Chrome 擴充功能**：
+   - 前往 Chrome 線上應用程式商店
+   - 搜尋並安裝 [EditThisCookie](https://chrome.google.com/webstore/detail/editthiscookie/fngmhnnpilhplaeedifhccceomclgfbg)
+   - 或直接訪問：https://chrome.google.com/webstore/detail/editthiscookie/fngmhnnpilhplaeedifhccceomclgfbg
+
+2. **登入 Facebook**：
+   - 在 Chrome 瀏覽器中打開 https://www.facebook.com
+   - 使用您的帳號登入 Facebook
+
+3. **匯出 Cookies**：
+   - 點擊瀏覽器右上角的 EditThisCookie 擴充功能圖示
+   - 點擊「Export」按鈕
+   - 選擇「Export as JSON」格式
+   - 複製匯出的 JSON 內容
+
+4. **儲存檔案**：
+   - 在專案目錄下創建 `cookies.json` 檔案
+   - 將複製的 JSON 內容貼上並儲存
+   - 確保檔案編碼為 UTF-8
+
+#### 方法二：使用瀏覽器開發者工具
+
+1. **登入 Facebook**：
+   - 在 Chrome 瀏覽器中打開 https://www.facebook.com
+   - 使用您的帳號登入
+
+2. **打開開發者工具**：
+   - 按 `F12` 或右鍵選擇「檢查」
+   - 切換到「Application」或「應用程式」標籤
+
+3. **查看 Cookies**：
+   - 在左側選單展開「Cookies」
+   - 點擊 `https://www.facebook.com`
+   - 您會看到所有 Facebook 的 Cookies
+
+4. **手動建立 JSON 檔案**：
+   - 創建 `cookies.json` 檔案
+   - 按照以下格式手動輸入重要的 Cookies（至少需要 `c_user`, `xs`, `datr`, `fr` 等）：
+   ```json
+   [
+       {
+           "name": "c_user",
+           "value": "您的用戶ID",
+           "domain": ".facebook.com",
+           "path": "/",
+           "secure": true,
+           "httpOnly": false,
+           "sameSite": "no_restriction",
+           "session": false
+       },
+       {
+           "name": "xs",
+           "value": "您的xs值",
+           "domain": ".facebook.com",
+           "path": "/",
+           "secure": true,
+           "httpOnly": true,
+           "sameSite": "no_restriction",
+           "session": false
+       }
+       // ... 其他 Cookies
+   ]
+   ```
+
+#### Cookies 檔案格式說明
+
+`cookies.json` 應該是一個 JSON 陣列，每個元素包含以下欄位：
+
+- `name`: Cookie 名稱（必填）
+- `value`: Cookie 值（必填）
+- `domain`: Cookie 域名，通常為 `.facebook.com`（必填）
+- `path`: Cookie 路徑，通常為 `/`（必填）
+- `secure`: 是否為安全連線，通常為 `true`（選填）
+- `httpOnly`: 是否為 HTTP Only，視 Cookie 而定（選填）
+- `sameSite`: SameSite 設定，通常為 `no_restriction`（選填）
+- `session`: 是否為 Session Cookie，`true` 表示關閉瀏覽器後失效（選填）
+- `expirationDate`: 過期時間戳記（選填）
+
+#### 重要 Cookies 說明
+
+以下 Cookies 對於身份驗證特別重要：
+
+- **c_user**: 用戶 ID，用於識別登入的帳號
+- **xs**: 驗證令牌，用於維持登入狀態
+- **datr**: 設備識別碼
+- **fr**: Facebook 追蹤 Cookie
+- **sb**: 瀏覽器識別碼
+
+> ⚠️ **安全注意事項**：
+> - `cookies.json` 包含您的登入憑證，請妥善保管
+> - **絕對不要**將此檔案上傳到 Git 倉庫或分享給他人
+> - 如果 Cookies 洩露，請立即更改 Facebook 密碼
+> - 建議定期更新 Cookies（約每 1-2 個月）
+> - 本專案的 `.gitignore` 已設定忽略 `cookies.json` 檔案
 
 ## 💻 使用方法
 
