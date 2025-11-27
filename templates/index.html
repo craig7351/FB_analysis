@@ -33,6 +33,7 @@
             color: white;
             padding: 30px;
             text-align: center;
+            position: relative;
         }
 
         .header h1 {
@@ -384,11 +385,53 @@
         #friendsChartCard {
             margin-top: 20px;
         }
+
+        .debug-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .debug-toggle label {
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        .debug-toggle input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .debug-badge {
+            display: inline-block;
+            background: #ff6b6b;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-left: 5px;
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
+            <div class="debug-toggle">
+                <input type="checkbox" id="debugMode" onchange="toggleDebugMode()">
+                <label for="debugMode">DEBUG mode<span class="debug-badge" id="debugBadge" style="display: none;">ON</span></label>
+            </div>
             <h1>🔍 Facebook 貼文抓取工具</h1>
             <p>輸入 Facebook 貼文 URL，開始抓取貼文內容和留言</p>
         </div>
@@ -479,6 +522,18 @@
         let eventSource = null;
         let isScraping = false;
         let currentResult = null; // 儲存當前抓取結果
+        let debugMode = false; // DEBUG mode 狀態
+
+        // DEBUG mode 切換
+        function toggleDebugMode() {
+            debugMode = document.getElementById('debugMode').checked;
+            const debugBadge = document.getElementById('debugBadge');
+            if (debugMode) {
+                debugBadge.style.display = 'inline-block';
+            } else {
+                debugBadge.style.display = 'none';
+            }
+        }
 
         // HTML 轉義函數，防止 XSS
         function escapeHtml(text) {
@@ -551,7 +606,8 @@
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    use_cookies: document.getElementById('use_cookies').checked
+                    use_cookies: document.getElementById('use_cookies').checked,
+                    debug: debugMode ? 1 : 0
                 })
             })
             .then(response => response.json())
@@ -562,10 +618,20 @@
                     return;
                 }
                 
-                // 開始監聽日誌
-                startLogStream();
+                // 如果 DEBUG mode 且狀態為 completed，直接載入結果
+                if (debugMode && data.status === 'completed') {
+                    // 開始監聽日誌（只顯示 DEBUG 相關日誌）
+                    startLogStream();
+                    // 等待一下讓日誌顯示，然後直接載入結果
+                    setTimeout(() => {
+                        loadAnalysisResult();
+                        resetAnalysisUI();
+                    }, 500);
+                    return;
+                }
                 
-                // 開始輪詢狀態
+                // 正常模式：開始監聽日誌和輪詢狀態
+                startLogStream();
                 pollAnalysisStatus();
             })
             .catch(error => {
@@ -892,7 +958,8 @@
                 body: JSON.stringify({
                     url: url,
                     use_cookies: useCookies,
-                    click_more_count: clickMoreCount
+                    click_more_count: clickMoreCount,
+                    debug: debugMode ? 1 : 0
                 })
             })
             .then(response => response.json())
@@ -903,10 +970,21 @@
                     return;
                 }
                 
-                // 開始監聽日誌
-                startLogStream();
+                // 如果 DEBUG mode 且狀態為 completed，直接載入結果
+                if (debugMode && data.status === 'completed') {
+                    // 開始監聽日誌（只顯示 DEBUG 相關日誌）
+                    startLogStream();
+                    // 等待一下讓日誌顯示，然後直接載入結果
+                    setTimeout(() => {
+                        updateStatus('completed', '抓取完成');
+                        loadResult();
+                        resetUI();
+                    }, 500);
+                    return;
+                }
                 
-                // 開始輪詢狀態
+                // 正常模式：開始監聽日誌和輪詢狀態
+                startLogStream();
                 pollStatus();
             })
             .catch(error => {

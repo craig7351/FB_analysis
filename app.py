@@ -95,7 +95,7 @@ def index():
 @app.route('/api/start', methods=['POST'])
 def start_scraping():
     """開始抓取任務"""
-    global scraping_status, scraping_thread
+    global scraping_status, scraping_thread, scraping_result
     
     if scraping_status == "running":
         return jsonify({'error': '抓取任務正在執行中'}), 400
@@ -104,6 +104,34 @@ def start_scraping():
     url = data.get('url', '')
     use_cookies = data.get('use_cookies', True)
     click_more_count = data.get('click_more_count', 0)
+    debug_mode = data.get('debug', 0)
+    
+    # DEBUG mode: 直接使用示例資料
+    if debug_mode == 1:
+        # 清空之前的結果和日誌
+        scraping_result = None
+        while not log_queue.empty():
+            try:
+                log_queue.get_nowait()
+            except:
+                pass
+        
+        log_callback("=" * 60)
+        log_callback("🔧 DEBUG MODE 已啟用")
+        log_callback("使用示例資料: facebook_scraper_example.json")
+        log_callback("=" * 60)
+        
+        try:
+            with open('facebook_scraper_example.json', 'r', encoding='utf-8') as f:
+                scraping_result = json.load(f)
+            scraping_status = "completed"
+            log_callback("✅ DEBUG: 已載入示例資料")
+            log_callback(f"📊 載入了 {len(scraping_result.get('comments', []))} 筆留言")
+            return jsonify({'status': 'completed', 'message': 'DEBUG: 已載入示例資料，可直接顯示結果'})
+        except Exception as e:
+            scraping_status = "error"
+            log_callback(f"❌ DEBUG: 載入示例資料失敗：{str(e)}")
+            return jsonify({'error': f'載入示例資料失敗：{str(e)}'}), 500
     
     if not url:
         return jsonify({'error': '請提供 URL'}), 400
@@ -116,7 +144,6 @@ def start_scraping():
         click_more_count = 0
     
     # 清空之前的結果和日誌
-    global scraping_result
     scraping_result = None
     while not log_queue.empty():
         try:
@@ -209,19 +236,49 @@ def run_analysis(use_cookies=True):
 @app.route('/api/analyze', methods=['POST'])
 def start_analysis():
     """開始分析任務"""
-    global analysis_status, analysis_thread
+    global analysis_status, analysis_thread, analysis_result
     
     if analysis_status == "running":
         return jsonify({'error': '分析任務正在執行中'}), 400
     
+    data = request.get_json() or {}
+    use_cookies = data.get('use_cookies', True)
+    debug_mode = data.get('debug', 0)
+    
+    # DEBUG mode: 直接使用示例資料，不執行實際分析
+    if debug_mode == 1:
+        # 清空之前的結果和日誌
+        analysis_result = None
+        while not log_queue.empty():
+            try:
+                log_queue.get_nowait()
+            except:
+                pass
+        
+        log_callback("=" * 60)
+        log_callback("🔧 DEBUG MODE 已啟用")
+        log_callback("偵測到 DEBUG mode 開啟，直接使用示例資料畫圖")
+        log_callback("跳過實際分析流程")
+        log_callback("=" * 60)
+        
+        try:
+            with open('friend_analysis_example.json', 'r', encoding='utf-8') as f:
+                analysis_result = json.load(f)
+            analysis_status = "completed"
+            success_count = sum(1 for v in analysis_result.values() if v is not None)
+            log_callback("✅ DEBUG: 已載入示例資料")
+            log_callback(f"📊 載入了 {success_count}/{len(analysis_result)} 位用戶的朋友數量")
+            log_callback("✅ DEBUG: 準備繪製圖表")
+            return jsonify({'status': 'completed', 'message': 'DEBUG: 已載入示例資料，可直接繪圖'})
+        except Exception as e:
+            analysis_status = "error"
+            log_callback(f"❌ DEBUG: 載入示例資料失敗：{str(e)}")
+            return jsonify({'error': f'載入示例資料失敗：{str(e)}'}), 500
+    
     if not scraping_result or not scraping_result.get('comments'):
         return jsonify({'error': '尚無留言資料，請先完成抓取'}), 400
     
-    data = request.get_json() or {}
-    use_cookies = data.get('use_cookies', True)
-    
     # 清空之前的結果和日誌
-    global analysis_result
     analysis_result = None
     
     # 在後台線程中執行分析
@@ -278,7 +335,7 @@ if __name__ == '__main__':
     print("Facebook Scraper Web UI")
     print("=" * 60)
     print("正在啟動伺服器...")
-    print("請在瀏覽器中訪問: http://localhost:5001")
+    print("請在瀏覽器中訪問: http://localhost:5003")
     print("=" * 60)
-    app.run(debug=True, host='0.0.0.0', port=5001, threaded=True)
+    app.run(debug=True, host='0.0.0.0', port=5003, threaded=True)
 

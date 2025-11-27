@@ -5,7 +5,7 @@ echo Facebook Scraper Web UI
 echo ========================================
 echo.
 echo 正在啟動伺服器...
-echo 請在瀏覽器中訪問: http://localhost:5001
+echo 請在瀏覽器中訪問: http://localhost:5003
 echo.
 echo 按 Ctrl+C 可停止伺服器
 echo ========================================
