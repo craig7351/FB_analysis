@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facebook 貼文抓取工具</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .input-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            background-color: white;
+            cursor: pointer;
+        }
+
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group small {
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+            display: block;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .status-section {
+            margin-top: 30px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-idle {
+            background: #6c757d;
+        }
+
+        .status-running {
+            background: #ffc107;
+            animation: pulse 1.5s infinite;
+        }
+
+        .status-completed {
+            background: #28a745;
+        }
+
+        .status-error {
+            background: #dc3545;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .logs-section {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            word-wrap: break-word;
+        }
+
+        .result-section {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .result-section.show {
+            display: block;
+        }
+
+        .result-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .result-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .result-card p {
+            color: #666;
+            line-height: 1.8;
+            margin-bottom: 10px;
+        }
+
+        .comment-item {
+            background: white;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+        }
+
+        .comment-author {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .comment-text {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .comment-url {
+            color: #666;
+            font-size: 0.9em;
+            text-decoration: none;
+        }
+
+        .comment-url:hover {
+            text-decoration: underline;
+        }
+
+        .image-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .image-item {
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .image-item img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .result-actions {
+            text-align: right;
+            margin-bottom: 20px;
+        }
+
+        .btn-export {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-export:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(40, 167, 69, 0.4);
+        }
+
+        .btn-export:active {
+            transform: translateY(0);
+        }
+
+        .btn-analyze {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-left: 10px;
+        }
+
+        .btn-analyze:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-analyze:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-analyze:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-export-friends {
+            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-export-friends:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(23, 162, 184, 0.4);
+        }
+
+        .btn-export-friends:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-export-friends:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        #friendsChartCard {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Facebook 貼文抓取工具</h1>
+            <p>輸入 Facebook 貼文 URL，開始抓取貼文內容和留言</p>
+        </div>
+
+        <div class="content">
+            <div class="input-section">
+                <div class="form-group">
+                    <label for="url">Facebook 貼文 URL</label>
+                    <input type="text" id="url" placeholder="例如: https://www.facebook.com/photo/?fbid=..." 
+                           value="https://www.facebook.com/photo/?fbid=1350405366548316&set=a.497059955216199">
+                </div>
+
+                <div class="form-group">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="use_cookies" checked>
+                        <label for="use_cookies">使用 Cookies（建議勾選）</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="click_more_count">點擊「查看更多留言」次數</label>
+                    <select id="click_more_count">
+                        <option value="0" selected>0 次（只抓取初始留言）</option>
+                        <option value="1">1 次</option>
+                        <option value="2">2 次</option>
+                        <option value="3">3 次</option>
+                        <option value="5">5 次</option>
+                        <option value="10">10 次</option>
+                        <option value="20">20 次</option>
+                        <option value="50">50 次</option>
+                        <option value="100">100 次（最多）</option>
+                    </select>
+                    <small>選擇要點擊「查看更多留言」的次數，預設為 0 次（只抓取初始可見的留言）</small>
+                </div>
+
+                <button class="btn" id="startBtn" onclick="startScraping()">
+                    🚀 開始抓取
+                </button>
+            </div>
+
+            <div class="status-section">
+                <h3>
+                    <span class="status-indicator status-idle" id="statusIndicator"></span>
+                    <span id="statusText">就緒</span>
+                </h3>
+            </div>
+
+            <div class="logs-section" id="logsSection" style="display: none;">
+                <div id="logsContent"></div>
+            </div>
+
+            <div class="result-section" id="resultSection">
+                <div class="result-actions" id="resultActions" style="display: none; margin-bottom: 20px;">
+                    <button class="btn-export" id="exportBtn" onclick="exportToJSON()">
+                        📥 匯出留言JSON
+                    </button>
+                    <button class="btn-analyze" id="analyzeBtn" onclick="startAnalysis()">
+                        🔍 分析朋友數量
+                    </button>
+                    <button class="btn-export-friends" id="exportFriendsBtn" onclick="exportFriendsToJSON()" style="display: none;">
+                        📊 匯出朋友數量
+                    </button>
+                </div>
+
+                <div class="result-card" id="friendsChartCard" style="display: none;">
+                    <h3>📊 朋友數量分佈圖</h3>
+                    <div style="position: relative; height: 400px; margin-top: 20px;">
+                        <canvas id="friendsChart"></canvas>
+                    </div>
+                    <div id="chartStats" style="margin-top: 15px; padding: 15px; background: #f8f9fa; border-radius: 8px; font-size: 14px; color: #666;">
+                    </div>
+                </div>
+
+                <div class="result-card" id="postCard" style="display: none;">
+                    <h3>📝 貼文內容</h3>
+                    <div id="postContent"></div>
+                </div>
+
+                <div class="result-card" id="commentsCard" style="display: none;">
+                    <h3>💬 留言 (<span id="commentsCount">0</span>)</h3>
+                    <div id="commentsContent"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let eventSource = null;
+        let isScraping = false;
+        let currentResult = null; // 儲存當前抓取結果
+
+        // HTML 轉義函數，防止 XSS
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        let isAnalyzing = false;
+        let analysisResult = null;
+        let friendsChart = null; // Chart.js 實例
+
+        function exportToJSON() {
+            if (!currentResult) {
+                alert('尚無結果可匯出');
+                return;
+            }
+
+            // 創建 JSON 字串
+            const jsonString = JSON.stringify(currentResult, null, 2);
+            
+            // 創建 Blob
+            const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+            
+            // 創建下載連結
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            
+            // 生成檔案名稱（使用時間戳）
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+            link.download = `facebook_scraper_${timestamp}.json`;
+            
+            // 觸發下載
+            document.body.appendChild(link);
+            link.click();
+            
+            // 清理
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function startAnalysis() {
+            if (isAnalyzing) {
+                alert('分析任務正在執行中，請稍候...');
+                return;
+            }
+
+            if (!currentResult || !currentResult.comments || currentResult.comments.length === 0) {
+                alert('尚無留言資料，請先完成抓取');
+                return;
+            }
+
+            // 重置狀態
+            isAnalyzing = true;
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            analyzeBtn.disabled = true;
+            analyzeBtn.innerHTML = '<span class="loading"></span> 分析中...';
+            
+            // 清空日誌和結果
+            document.getElementById('logsContent').innerHTML = '';
+            document.getElementById('logsSection').style.display = 'block';
+            analysisResult = null;
+
+            // 發送開始請求
+            fetch('/api/analyze', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    use_cookies: document.getElementById('use_cookies').checked
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert('錯誤: ' + data.error);
+                    resetAnalysisUI();
+                    return;
+                }
+                
+                // 開始監聽日誌
+                startLogStream();
+                
+                // 開始輪詢狀態
+                pollAnalysisStatus();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('發生錯誤: ' + error.message);
+                resetAnalysisUI();
+            });
+        }
+
+        function pollAnalysisStatus() {
+            const interval = setInterval(() => {
+                fetch('/api/analysis_status')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === 'completed') {
+                            clearInterval(interval);
+                            loadAnalysisResult();
+                            resetAnalysisUI();
+                        } else if (data.status === 'error') {
+                            clearInterval(interval);
+                            resetAnalysisUI();
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error polling status:', error);
+                    });
+            }, 1000);
+        }
+
+        function loadAnalysisResult() {
+            fetch('/api/analysis_result')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        return;
+                    }
+
+                    analysisResult = data;
+                    
+                    // 顯示匯出按鈕
+                    document.getElementById('exportFriendsBtn').style.display = 'inline-block';
+                    
+                    // 繪製圖表
+                    drawFriendsChart(data);
+                    
+                    // 顯示分析結果摘要
+                    const successCount = Object.values(data).filter(v => v !== null).length;
+                    const totalCount = Object.keys(data).length;
+                    alert(`分析完成！成功獲取 ${successCount}/${totalCount} 位用戶的朋友數量。`);
+                })
+                .catch(error => {
+                    console.error('Error loading result:', error);
+                });
+        }
+
+        function drawFriendsChart(data) {
+            // 提取所有有效的朋友數量（排除 null）
+            const friendCounts = Object.values(data).filter(v => v !== null && typeof v === 'number');
+            
+            if (friendCounts.length === 0) {
+                document.getElementById('friendsChartCard').style.display = 'none';
+                return;
+            }
+
+            // 設定區間：每格20人，總共100格（0-2000人）
+            const binSize = 20;
+            const maxBins = 100;
+            const maxFriends = maxBins * binSize; // 2000人
+            
+            // 初始化區間計數器
+            const bins = Array(maxBins).fill(0);
+            const binLabels = [];
+            
+            // 生成標籤
+            for (let i = 0; i < maxBins; i++) {
+                binLabels.push(`${i * binSize}-${(i + 1) * binSize - 1}`);
+            }
+            
+            // 將朋友數量分組到對應的區間
+            friendCounts.forEach(count => {
+                if (count >= maxFriends) {
+                    // 超過2000人的放在最後一個區間
+                    bins[maxBins - 1]++;
+                } else {
+                    const binIndex = Math.floor(count / binSize);
+                    bins[binIndex]++;
+                }
+            });
+            
+            // 找到最後一個有數據的區間，只顯示到那裡
+            let lastNonZeroIndex = -1;
+            for (let i = bins.length - 1; i >= 0; i--) {
+                if (bins[i] > 0) {
+                    lastNonZeroIndex = i;
+                    break;
+                }
+            }
+            
+            // 如果沒有數據，顯示前20個區間
+            if (lastNonZeroIndex === -1) {
+                lastNonZeroIndex = 19;
+            } else {
+                // 顯示到最後一個有數據的區間，再加5個區間作為緩衝
+                lastNonZeroIndex = Math.min(lastNonZeroIndex + 5, maxBins - 1);
+            }
+            
+            const displayBins = bins.slice(0, lastNonZeroIndex + 1);
+            const displayLabels = binLabels.slice(0, lastNonZeroIndex + 1);
+            
+            // 計算統計數據
+            const total = friendCounts.length;
+            const avg = friendCounts.reduce((a, b) => a + b, 0) / total;
+            const min = Math.min(...friendCounts);
+            const max = Math.max(...friendCounts);
+            const sortedCounts = [...friendCounts].sort((a, b) => a - b);
+            const median = sortedCounts[Math.floor(sortedCounts.length / 2)];
+            
+            // 顯示統計信息
+            document.getElementById('chartStats').innerHTML = `
+                <strong>統計資訊：</strong><br>
+                總人數: ${total} 人 | 
+                平均朋友數: ${Math.round(avg)} 人 | 
+                中位數: ${median} 人 | 
+                最少: ${min} 人 | 
+                最多: ${max} 人
+            `;
+            
+            // 銷毀舊的圖表（如果存在）
+            if (friendsChart) {
+                friendsChart.destroy();
+            }
+            
+            // 獲取 canvas 元素
+            const ctx = document.getElementById('friendsChart').getContext('2d');
+            
+            // 創建新圖表
+            friendsChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: displayLabels,
+                    datasets: [{
+                        label: '留言者人數',
+                        data: displayBins,
+                        backgroundColor: 'rgba(102, 126, 234, 0.6)',
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '朋友數量分佈圖（每格20人）',
+                            font: {
+                                size: 16,
+                                weight: 'bold'
+                            }
+                        },
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: function(context) {
+                                    return `朋友數量: ${context[0].label} 人`;
+                                },
+                                label: function(context) {
+                                    return `留言者人數: ${context.parsed.y} 人`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: '朋友數量（人）',
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                }
+                            },
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45,
+                                font: {
+                                    size: 10
+                                }
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: '留言者人數（人）',
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                }
+                            },
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                precision: 0
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 顯示圖表卡片
+            document.getElementById('friendsChartCard').style.display = 'block';
+        }
+
+        function exportFriendsToJSON() {
+            if (!analysisResult) {
+                alert('尚無分析結果可匯出');
+                return;
+            }
+
+            // 創建 JSON 字串
+            const jsonString = JSON.stringify(analysisResult, null, 2);
+            
+            // 創建 Blob
+            const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+            
+            // 創建下載連結
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            
+            // 生成檔案名稱（使用時間戳）
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+            link.download = `friend_analysis_${timestamp}.json`;
+            
+            // 觸發下載
+            document.body.appendChild(link);
+            link.click();
+            
+            // 清理
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function resetAnalysisUI() {
+            isAnalyzing = false;
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            analyzeBtn.disabled = false;
+            analyzeBtn.innerHTML = '🔍 分析朋友數量';
+        }
+
+        function resetResultUI() {
+            // 重置時隱藏匯出朋友數量按鈕和圖表
+            document.getElementById('exportFriendsBtn').style.display = 'none';
+            document.getElementById('friendsChartCard').style.display = 'none';
+            analysisResult = null;
+            
+            // 銷毀圖表
+            if (friendsChart) {
+                friendsChart.destroy();
+                friendsChart = null;
+            }
+        }
+
+        function updateStatus(status, text) {
+            const indicator = document.getElementById('statusIndicator');
+            const statusText = document.getElementById('statusText');
+            
+            indicator.className = 'status-indicator status-' + status;
+            statusText.textContent = text;
+        }
+
+        function addLog(message) {
+            const logsSection = document.getElementById('logsSection');
+            const logsContent = document.getElementById('logsContent');
+            
+            logsSection.style.display = 'block';
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            logEntry.textContent = message;
+            logsContent.appendChild(logEntry);
+            
+            // 自動滾動到底部
+            logsSection.scrollTop = logsSection.scrollHeight;
+        }
+
+        function startScraping() {
+            if (isScraping) {
+                alert('抓取任務正在執行中，請稍候...');
+                return;
+            }
+
+            const url = document.getElementById('url').value.trim();
+            if (!url) {
+                alert('請輸入 Facebook 貼文 URL');
+                return;
+            }
+
+            const useCookies = document.getElementById('use_cookies').checked;
+            const clickMoreCount = parseInt(document.getElementById('click_more_count').value) || 0;
+
+            // 重置狀態
+            isScraping = true;
+            updateStatus('running', '抓取中...');
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('startBtn').innerHTML = '<span class="loading"></span> 抓取中...';
+            
+            // 清空日誌和結果
+            document.getElementById('logsContent').innerHTML = '';
+            document.getElementById('resultSection').classList.remove('show');
+            document.getElementById('postCard').style.display = 'none';
+            document.getElementById('commentsCard').style.display = 'none';
+            document.getElementById('resultActions').style.display = 'none';
+            currentResult = null;
+            resetResultUI();
+
+            // 發送開始請求
+            fetch('/api/start', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    url: url,
+                    use_cookies: useCookies,
+                    click_more_count: clickMoreCount
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert('錯誤: ' + data.error);
+                    resetUI();
+                    return;
+                }
+                
+                // 開始監聽日誌
+                startLogStream();
+                
+                // 開始輪詢狀態
+                pollStatus();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('發生錯誤: ' + error.message);
+                resetUI();
+            });
+        }
+
+        function startLogStream() {
+            // 關閉之前的連接
+            if (eventSource) {
+                eventSource.close();
+            }
+
+            eventSource = new EventSource('/api/logs');
+            
+            eventSource.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                
+                if (data.type === 'log') {
+                    addLog(data.message);
+                } else if (data.type === 'heartbeat') {
+                    // 心跳，保持連接
+                } else if (data.type === 'error') {
+                    addLog('錯誤: ' + data.message);
+                }
+            };
+
+            eventSource.onerror = function(error) {
+                console.error('EventSource error:', error);
+                // 如果連接關閉，嘗試重新連接
+                setTimeout(() => {
+                    if (isScraping) {
+                        startLogStream();
+                    }
+                }, 1000);
+            };
+        }
+
+        function pollStatus() {
+            const interval = setInterval(() => {
+                fetch('/api/status')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === 'completed') {
+                            clearInterval(interval);
+                            updateStatus('completed', '抓取完成');
+                            loadResult();
+                            resetUI();
+                        } else if (data.status === 'error') {
+                            clearInterval(interval);
+                            updateStatus('error', '抓取失敗');
+                            resetUI();
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error polling status:', error);
+                    });
+            }, 1000);
+        }
+
+        function loadResult() {
+            fetch('/api/result')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        return;
+                    }
+
+                    // 儲存結果
+                    currentResult = data;
+
+                    // 顯示貼文內容
+                    if (data.text || data.images) {
+                        const postContent = document.getElementById('postContent');
+                        let html = '';
+                        
+                        if (data.text) {
+                            html += `<p><strong>內容:</strong> ${escapeHtml(data.text)}</p>`;
+                        }
+                        
+                        if (data.images && data.images.length > 0) {
+                            html += '<div class="image-gallery">';
+                            data.images.forEach(img => {
+                                html += `<div class="image-item"><img src="${img}" alt="貼文圖片"></div>`;
+                            });
+                            html += '</div>';
+                        }
+                        
+                        postContent.innerHTML = html;
+                        document.getElementById('postCard').style.display = 'block';
+                    }
+
+                    // 顯示留言
+                    if (data.comments && data.comments.length > 0) {
+                        const commentsContent = document.getElementById('commentsContent');
+                        let html = '';
+                        
+                        data.comments.forEach((comment, index) => {
+                            html += `<div class="comment-item">`;
+                            html += `<div class="comment-author">${index + 1}. ${escapeHtml(comment.author_name || '未知')}</div>`;
+                            if (comment.author_url) {
+                                html += `<a href="${escapeHtml(comment.author_url)}" target="_blank" class="comment-url">${escapeHtml(comment.author_url)}</a>`;
+                            }
+                            html += `<div class="comment-text">${escapeHtml(comment.comment_text || '')}</div>`;
+                            html += `</div>`;
+                        });
+                        
+                        commentsContent.innerHTML = html;
+                        document.getElementById('commentsCount').textContent = data.comments.length;
+                        document.getElementById('commentsCard').style.display = 'block';
+                    }
+
+                    // 顯示匯出按鈕
+                    document.getElementById('resultActions').style.display = 'block';
+                    document.getElementById('resultSection').classList.add('show');
+                })
+                .catch(error => {
+                    console.error('Error loading result:', error);
+                });
+        }
+
+        function resetUI() {
+            isScraping = false;
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('startBtn').innerHTML = '🚀 開始抓取';
+            
+            if (eventSource) {
+                eventSource.close();
+                eventSource = null;
+            }
+        }
+    </script>
+</body>
+</html>
+
