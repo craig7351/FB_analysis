@@ -242,6 +242,21 @@
             margin-bottom: 5px;
         }
 
+        .comment-author.low-friends {
+            color: #dc3545;
+        }
+
+        .friend-count {
+            font-size: 0.9em;
+            font-weight: normal;
+            color: #666;
+            margin-left: 8px;
+        }
+
+        .comment-author.low-friends .friend-count {
+            color: #dc3545;
+        }
+
         .comment-text {
             color: #333;
             margin-bottom: 5px;
@@ -677,6 +692,12 @@
                     // 繪製圖表
                     drawFriendsChart(data);
                     
+                    // 重新渲染留言列表以顯示朋友數量
+                    if (currentResult && currentResult.comments) {
+                        const commentsContent = document.getElementById('commentsContent');
+                        commentsContent.innerHTML = renderComments(currentResult.comments);
+                    }
+                    
                     // 顯示分析結果摘要
                     const successCount = Object.values(data).filter(v => v !== null).length;
                     const totalCount = Object.keys(data).length;
@@ -1047,6 +1068,58 @@
             }, 1000);
         }
 
+        // 從 Facebook URL 中提取用戶名
+        function extractUsernameFromUrl(url) {
+            if (!url) return null;
+            try {
+                // 匹配格式：https://www.facebook.com/username 或 https://www.facebook.com/profile.php?id=...
+                const match = url.match(/facebook\.com\/([^\/\?]+)/);
+                if (match && match[1] && match[1] !== 'profile.php') {
+                    return match[1];
+                }
+                return null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // 渲染留言列表
+        function renderComments(comments) {
+            if (!comments || comments.length === 0) return '';
+            
+            let html = '';
+            comments.forEach((comment, index) => {
+                const authorName = escapeHtml(comment.author_name || '未知');
+                let authorClass = 'comment-author';
+                let friendCountHtml = '';
+                
+                // 如果有分析結果，查找朋友數量
+                if (analysisResult && comment.author_url) {
+                    const username = extractUsernameFromUrl(comment.author_url);
+                    if (username && analysisResult[username] !== undefined && analysisResult[username] !== null) {
+                        const friendCount = analysisResult[username];
+                        const isLowFriends = friendCount < 40;
+                        
+                        if (isLowFriends) {
+                            authorClass += ' low-friends';
+                        }
+                        
+                        friendCountHtml = `<span class="friend-count">(${friendCount} 位朋友)</span>`;
+                    }
+                }
+                
+                html += `<div class="comment-item">`;
+                html += `<div class="${authorClass}">${index + 1}. ${authorName}${friendCountHtml}</div>`;
+                if (comment.author_url) {
+                    html += `<a href="${escapeHtml(comment.author_url)}" target="_blank" class="comment-url">${escapeHtml(comment.author_url)}</a>`;
+                }
+                html += `<div class="comment-text">${escapeHtml(comment.comment_text || '')}</div>`;
+                html += `</div>`;
+            });
+            
+            return html;
+        }
+
         function loadResult() {
             fetch('/api/result')
                 .then(response => response.json())
@@ -1082,19 +1155,7 @@
                     // 顯示留言
                     if (data.comments && data.comments.length > 0) {
                         const commentsContent = document.getElementById('commentsContent');
-                        let html = '';
-                        
-                        data.comments.forEach((comment, index) => {
-                            html += `<div class="comment-item">`;
-                            html += `<div class="comment-author">${index + 1}. ${escapeHtml(comment.author_name || '未知')}</div>`;
-                            if (comment.author_url) {
-                                html += `<a href="${escapeHtml(comment.author_url)}" target="_blank" class="comment-url">${escapeHtml(comment.author_url)}</a>`;
-                            }
-                            html += `<div class="comment-text">${escapeHtml(comment.comment_text || '')}</div>`;
-                            html += `</div>`;
-                        });
-                        
-                        commentsContent.innerHTML = html;
+                        commentsContent.innerHTML = renderComments(data.comments);
                         document.getElementById('commentsCount').textContent = data.comments.length;
                         document.getElementById('commentsCard').style.display = 'block';
                     }
